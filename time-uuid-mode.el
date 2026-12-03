@@ -78,6 +78,10 @@
   "Convert a time-based UUID to ISO-8601 format."
   (format-time-string "%FT%T" (time-uuid-mode--parse-uuid-time uuid)))
 
+(defun time-uuid-mode--describe-count-ago (count unit)
+  "Describe COUNT of UNIT ago, such as \"3 days ago\"."
+  (format "%d %s%s ago" count unit (if (= count 1) "" "s")))
+
 (defun time-uuid-mode-describe-time-ago (time)
   "Describe how long ago TIME was, such as \"3 days ago\".
 A TIME in the future is described the same way."
@@ -87,11 +91,11 @@ A TIME in the future is described the same way."
          (days (floor hours 24)))
     (cond
      ((>= days 1)
-      (concat (number-to-string days) (if (= days 1) " day ago" " days ago")))
+      (time-uuid-mode--describe-count-ago days "day"))
      ((>= hours 1)
-      (concat (number-to-string hours) (if (= hours 1) " hour ago" " hours ago")))
+      (time-uuid-mode--describe-count-ago hours "hour"))
      ((>= minutes 1)
-      (concat (number-to-string minutes) (if (= minutes 1) " minute ago" " minutes ago")))
+      (time-uuid-mode--describe-count-ago minutes "minute"))
      (t
       "Less than a minute ago"))))
 

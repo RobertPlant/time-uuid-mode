@@ -8,6 +8,9 @@ the same three on Emacs 27.1 to 31.1, so nothing newer than `Package-Requires` a
 - Keep the Doom file header filled in. Bump `Modified:` and `Version:` when behaviour changes.
 - Every symbol starts with `time-uuid-mode-`, and internal ones with `time-uuid-mode--`. The group stays
   `time-uuid`.
+- A public `time-uuid-mode-` name only for what a user calls, sets or hooks; the rest is `--`. Delete what
+  nothing uses. No function that passes its arguments straight on to another, call the real one
+  (`define-obsolete-function-alias` for an old public name is the exception).
 - `defgroup`, `defconst`, `defvar`, `defcustom` and `defface` at the top of the file. Every `defcustom` has
   `:type` and `:group`.
 - A one-line docstring on every function and variable, in the imperative ("Remove time uuids overlays.").
@@ -23,6 +26,12 @@ the same three on Emacs 27.1 to 31.1, so nothing newer than `Package-Requires` a
 - Dates, URL encoding and parsing come from the built-ins (`format-time-string`, `iso8601-parse`,
   `url-hexify-string`) or a well-used package, built-ins first. A hand-written version gets the edge cases
   wrong.
+- Share a helper at the third copy, not the second. One that only wraps a `format` or `concat` string isn't
+  worth it, write the string out.
+- No fallbacks a value can't need: no `(or x default)` or `when` guard on something that is never nil. Drop
+  it, or fix where the nil comes from.
+- The package needs no config: every `defcustom` has a default that works. If one ever has to be set, check
+  it when the mode turns on and `user-error` once naming everything missing, never on each scan.
 - `seq-*` and `mapcar` over loops. `dolist` only where the body is a side effect (making overlays).
 - Nothing destructive on values you were given: `remove` not `delete`, `append` not `nconc`, `reverse` not
   `nreverse`. No `setq` on an argument, plain `let` for temporaries.
@@ -42,8 +51,11 @@ the same three on Emacs 27.1 to 31.1, so nothing newer than `Package-Requires` a
 - Never `funcall` a symbol looked up from an alist or built with `intern`.
 - Functions under ~50 lines. Comments are rare one-line notes on why, with no ticket or spec references
   (`#12:`), which go stale once the ticket closes.
-- New behaviour gets an ERT test in `test/time-uuid-mode-test.el`, and the test has to fail without the
-  change.
+- New behaviour gets an ERT test in `test/time-uuid-mode-test.el`. Break the line it covers (drop a check,
+  flip a comparison) and see it fail before keeping it.
+- A rule written in two places (the scan and the preview, a `defcustom` and the code reading it) gets a test
+  that the two agree, never against a third copy written in the test. Better still, one `defconst` both use,
+  as `time-uuid-mode-regexp` is.
 - No em-dashes in code, comments or docs. Use a comma, hyphen or full stop.
 - Wrap Markdown prose at 80 columns. Tables, headings, URLs and code blocks stay on one line.
 - Commit messages are one line, past tense, full stop, under about 60 characters: `Added time-ago feature and

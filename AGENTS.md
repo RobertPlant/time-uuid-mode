@@ -45,6 +45,7 @@ the same three on Emacs 27.1 to 31.1, so nothing newer than `Package-Requires` a
 - New behaviour gets an ERT test in `test/time-uuid-mode-test.el`, and the test has to fail without the
   change.
 - No em-dashes in code, comments or docs. Use a comma, hyphen or full stop.
+- Wrap Markdown prose at 80 columns. Tables, headings, URLs and code blocks stay on one line.
 - Commit messages are one line, past tense, full stop, under about 60 characters: `Added time-ago feature and
   flag.` Say what changed, not how. A body only for the why the diff can't show.
 - Review fixes fold into the commit they fix (`git commit --fixup`, then autosquash), not a `fix review`

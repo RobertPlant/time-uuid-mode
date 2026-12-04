@@ -23,6 +23,7 @@
 ;;; Code:
 
 (require 'ert)
+(require 'cl-lib)
 (require 'seq)
 (require 'time-uuid-mode)
 
@@ -186,6 +187,8 @@ without bound as the user types."
   "Turning the mode off removes what it painted."
   (time-uuid-mode-test--with-buffer time-uuid-mode-test--uuid
     (time-uuid-mode 1)
+    (should (memq #'time-uuid-mode-overlay-all-uuid-v1s
+                  (buffer-local-value 'post-command-hook (current-buffer))))
     (time-uuid-mode-overlay-all-uuid-v1s)
     (should (time-uuid-mode-test--list-labels))
     (time-uuid-mode -1)
@@ -206,6 +209,13 @@ without bound as the user types."
     (time-uuid-mode -1)
     (should-not (memq #'time-uuid-mode-overlay-all-uuid-v1s
                       (buffer-local-value 'window-scroll-functions (current-buffer))))))
+
+(ert-deftest time-uuid-mode-test-scan-leaves-point-alone ()
+  "Painting runs after every command, so it must not move the cursor."
+  (time-uuid-mode-test--with-buffer (concat "id: " time-uuid-mode-test--uuid "\n")
+    (forward-char 2)
+    (time-uuid-mode-overlay-all-uuid-v1s)
+    (should (= (point) (+ (point-min) 2)))))
 
 (ert-deftest time-uuid-mode-test-buffers-keep-their-own-overlays ()
   "Repainting or killing one buffer leaves another buffer's labels alone.
@@ -264,6 +274,29 @@ would otherwise produce a negative count."
     (time-uuid-mode-preview-formatted-time)
     (should (equal (time-uuid-mode-test--list-labels)
                    (list time-uuid-mode-test--label)))))
+
+(ert-deftest time-uuid-mode-test-preview-labels-the-region ()
+  "With a region active, the preview reads the UUID from the region.
+Point sits on the UUID too, so `thing-at-point' is stubbed out to show
+the region is what gets read."
+  (time-uuid-mode-test--with-buffer (concat "id: " time-uuid-mode-test--uuid)
+    (let ((transient-mark-mode t))
+      (set-mark (+ (point-min) 4))
+      (goto-char (point-max))
+      (activate-mark)
+      (cl-letf (((symbol-function 'thing-at-point) #'ignore))
+        (time-uuid-mode-preview-formatted-time))
+      (should (equal (time-uuid-mode-test--list-labels)
+                     (list time-uuid-mode-test--label))))))
+
+(ert-deftest time-uuid-mode-test-preview-rejects-a-region-with-more-than-a-uuid ()
+  "A region holding a UUID and other text is a `user-error', not a wrong date."
+  (time-uuid-mode-test--with-buffer (concat "id: " time-uuid-mode-test--uuid ",")
+    (let ((transient-mark-mode t))
+      (set-mark (point-min))
+      (goto-char (point-max))
+      (activate-mark)
+      (should-error (time-uuid-mode-preview-formatted-time) :type 'user-error))))
 
 (ert-deftest time-uuid-mode-test-preview-cleans-up-after-five-seconds ()
   "The preview label is deleted by a one-shot timer five seconds later."
